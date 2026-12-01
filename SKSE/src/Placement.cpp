@@ -28,14 +28,23 @@ namespace Placement
 		float        top = a_top;
 		RE::bhkPickData pick;
 		// Actors aren't ground: the player standing where a seat goes, or a
-		// follower nearby, would put it on their head. Cast again from just
-		// below them (a few times at most).
+		// follower nearby, would put it on their head. The ray is given the
+		// player's collision group, so it passes through the player's capsule
+		// and body parts; another actor's are skipped by casting again from
+		// just below each one hit (a body has many parts, so many times).
+		std::uint32_t playerGroup = 0;
+		if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+			RE::CFilter filter;
+			player->GetCollisionFilterInfo(filter);
+			playerGroup = filter.GetSystemGroup();
+		}
 		for (int tries = 0;; ++tries) {
 			pick = RE::bhkPickData();
 			pick.rayInput.from = RE::hkVector4(RE::NiPoint3{ a_x, a_y, top } * scale);
 			pick.rayInput.to = RE::hkVector4(RE::NiPoint3{ a_x, a_y, bottom } * scale);
 			// The line-of-sight layer hits terrain, statics, trees and clutter, but not water.
 			pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
+			pick.rayInput.filterInfo.SetSystemGroup(playerGroup);
 			{
 				RE::BSReadLockGuard lock(world->worldLock);
 				world->PickObject(pick);
@@ -51,7 +60,7 @@ namespace Placement
 			const bool  actor = (ref && ref->As<RE::Actor>()) || layer == RE::COL_LAYER::kCharController ||
 			                   layer == RE::COL_LAYER::kBiped || layer == RE::COL_LAYER::kBipedNoCC || layer == RE::COL_LAYER::kDeadBip;
 			const float hitZ = top - (top - bottom) * pick.rayOutput.hitFraction;
-			if (!actor || tries >= 4 || hitZ - 1.0f <= bottom) {
+			if (!actor || tries >= 32 || hitZ - 1.0f <= bottom) {
 				break;
 			}
 			top = hitZ - 1.0f;
