@@ -1779,8 +1779,10 @@ namespace CampLayout
 				if (!plain || !_props.Bool("BedrollsStartRolled", true)) {
 					return;
 				}
-				// Each Bedroll Alternative colour has its own rolled-up bedroll.
+				// Each Bedroll Alternative colour can have its own rolled-up bedroll.
 				const auto colors = _props.Forms<RE::TESBoundObject>("LZC_BedrollRolledColors");  // green, blue, red
+				// And each Ash Nomad colour.
+				const auto ashColors = _props.Forms<RE::TESBoundObject>("LZC_BedrollRolledAshColors");  // blue, red, purple
 				auto*      dataHandler = RE::TESDataHandler::GetSingleton();
 				const auto rolledFor = [&](const RE::TESObjectREFR* a_bed) -> RE::TESBoundObject* {
 					const auto*          base = a_bed->GetBaseObject();
@@ -1788,6 +1790,12 @@ namespace CampLayout
 					for (std::size_t c = 0; dataHandler && base && c < std::size(ids) && c < colors.size(); ++c) {
 						if (colors[c] && base == dataHandler->LookupForm(ids[c], kBedrollAltPlugin)) {
 							return colors[c];
+						}
+					}
+					constexpr RE::FormID ashIds[] = { 0xD62, 0xD63, 0xD64 };  // blue, red, purple
+					for (std::size_t c = 0; dataHandler && base && c < std::size(ashIds) && c < ashColors.size(); ++c) {
+						if (ashColors[c] && base == dataHandler->LookupForm(ashIds[c], kAshNomadBedrollsPlugin)) {
+							return ashColors[c];
 						}
 					}
 					return plain;

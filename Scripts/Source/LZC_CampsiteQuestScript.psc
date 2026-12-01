@@ -85,6 +85,10 @@ Activator[] Property LZC_BedrollRolledColors Auto
 {The rolled-up bedrolls for Bedroll Alternative's green, blue and red
 bedrolls, in that order: copies of LZC_BedrollRolled with the cloth (shape
 index 0) taking LZC_BedrollTextureGreen, Blue or Red.}
+Activator[] Property LZC_BedrollRolledAshColors Auto
+{The rolled-up bedrolls for Ash Nomad's blue, red and purple bedrolls, in
+that order: copies of LZC_BedrollRolled whose cloth (shape index 0) takes a
+Dunmer texture set. Optional: without them those bedrolls roll up plain.}
 Int Property BedrollStyle = 0 Auto
 {The camp's bedrolls (SKSE menu): 0 the vanilla bedroll (LZC_BedrollPlaced);
 with Bedroll Alternative - BOS Color Variance, 1 green, 2 blue, 3 red, 4
