@@ -851,7 +851,6 @@ namespace CampLayout
 					RE::TESForm*        anchorBase = nullptr;
 					std::vector<RE::TESForm*> bedrolls;
 					std::int32_t              bedrollStyle = 0;
-					std::optional<float>      rowIn;  // a Float global: how far its pairs come in
 					std::vector<RE::TESObjectREFR*> items;
 					for (std::size_t i = 1; i < forms.size(); ++i) {
 						auto* form = forms[i];
@@ -876,11 +875,7 @@ namespace CampLayout
 						} else if (form->Is(RE::FormType::Furniture)) {
 							bedrolls.push_back(form);
 						} else if (auto* global = form->As<RE::TESGlobal>()) {
-							if (global->type.get() == RE::TESGlobal::Type::kFloat) {
-								rowIn = global->value;
-							} else {
-								bedrollStyle = static_cast<std::int32_t>(global->value);
-							}
+							bedrollStyle = static_cast<std::int32_t>(global->value);
 						} else if (form->Is(RE::FormType::FormList)) {
 							// Addons used to give the fire clutter of their own here; every
 							// camp now uses the plugin's fire clutter sets.
@@ -913,9 +908,6 @@ namespace CampLayout
 							if (bedrollStyle != 0) {
 								same->bedrollStyle = bedrollStyle;
 							}
-							if (rowIn) {
-								same->rowIn = rowIn;
-							}
 							if (anchor) {
 								same->anchor = anchor;
 								same->items = items;
@@ -926,18 +918,15 @@ namespace CampLayout
 						}
 						kind.bedrolls = bedrolls;
 						kind.bedrollStyle = bedrollStyle;
-						kind.rowIn = rowIn;
 						if (size == kLarge && IsAshNomad(kind.tent)) {
-							if (!kind.rowIn) {
-								kind.rowIn = kAshNomadLargeTentPairsIn;
-							}
+							kind.rowIn = kAshNomadLargeTentPairsIn;
 							kind.rightPairLeft = kAshNomadRightPairLeft;
 						}
 						kind.anchor = anchor;
 						kind.items = items;
 						kind.clutterSet = clutterSet;
-						logger::info("Tent addon {:08X}: {} tent {:08X}, kit {:08X}, {} clutter item(s), pairs {} in", list->GetFormID(),
-							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), kind.rowIn ? *kind.rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
+						logger::info("Tent addon {:08X}: {} tent {:08X}, kit {:08X}, {} clutter item(s), {} own bedroll(s), bedroll style {}, pairs {} in", list->GetFormID(),
+							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), bedrolls.size(), bedrollStyle, kind.rowIn ? *kind.rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
 						_tentTypes.push_back(std::move(kind));
 					}
 				}
@@ -1314,6 +1303,9 @@ namespace CampLayout
 				const auto plugin = ash ? kAshNomadBedrollsPlugin : kBedrollAltPlugin;
 				if (a_style < 1 || a_style > 8 || !dataHandler ||
 					(!dataHandler->LookupLoadedModByName(plugin) && !dataHandler->LookupLoadedLightModByName(plugin))) {
+					if (a_style >= 1 && a_style <= 8) {
+						logger::warn("Bedroll style {}: {} isn't loaded, so the chosen style is used", a_style, plugin);
+					}
 					return nullptr;
 				}
 				std::int32_t colour = ash ? a_style - 5 : a_style - 1;  // 0-2, or 3 for mixed
@@ -1322,7 +1314,11 @@ namespace CampLayout
 				}
 				constexpr RE::FormID alternative[] = { 0xD62, 0xD70, 0xD69 };  // green, blue, red
 				constexpr RE::FormID ashNomad[] = { 0xD62, 0xD63, 0xD64 };     // Bedroll01_dunmerblue, red, purple
-				return dataHandler->LookupForm((ash ? ashNomad : alternative)[colour], plugin);
+				auto* form = dataHandler->LookupForm((ash ? ashNomad : alternative)[colour], plugin);
+				if (!form) {
+					logger::warn("Bedroll style {}: no bedroll {:03X} in {}", a_style, (ash ? ashNomad : alternative)[colour], plugin);
+				}
+				return form;
 			}
 
 			// The bedroll for BedrollStyle (SKSE menu), or for a_style if given and
@@ -1347,7 +1343,7 @@ namespace CampLayout
 				const float        back = a_tent.size == kLarge ? kLargeTentBedrollBack : 0.0f;
 				const auto         type = static_cast<std::size_t>(a_tent.color);
 				const auto*        kind = type < _tentTypes.size() ? &_tentTypes[type] : nullptr;
-				// An addon tent design can set how far its pairs come in (the row stays centred).
+				// A tent design can have its own pull-in (the row stays centred).
 				const float pullIn = kind && kind->rowIn ? *kind->rowIn : (a_tent.size == kLarge ? kLargeTentPairsIn : 0.0f);
 				const float baseOffset = RowPosition(rowLength - 1, pullIn) / 2.0f - RowPosition(a_index, pullIn);
 				const bool  rightPair = rowLength > 2 && a_index / 2 == (rowLength - 1) / 2;
