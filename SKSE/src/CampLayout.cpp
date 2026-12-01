@@ -480,8 +480,11 @@ namespace CampLayout
 			if (!a_form) {
 				return false;
 			}
-			for (std::uint32_t i = 0; i < a_form->GetFileCount(); ++i) {
-				const auto* file = a_form->GetFile(static_cast<std::int32_t>(i));
+			const auto* files = a_form->sourceFiles.array;
+			if (!files) {
+				return false;
+			}
+			for (const auto* file : *files) {
 				if (!file) {
 					continue;
 				}
