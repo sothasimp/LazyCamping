@@ -1925,6 +1925,61 @@ namespace CampLayout
 			}
 		}
 
+		// A collision layer that characters walk through but the crosshair
+		// still picks (so the fire can still be activated), read from the
+		// game's collision filter; kUnidentified if there's none.
+		RE::COL_LAYER PassThroughLayer()
+		{
+			static const RE::COL_LAYER layer = [] {
+				auto* filter = RE::bhkCollisionFilter::GetSingleton();
+				if (!filter) {
+					return RE::COL_LAYER::kUnidentified;
+				}
+				const auto collides = [&](RE::COL_LAYER a_a, RE::COL_LAYER a_b) {
+					return ((filter->layerBitfields[static_cast<std::size_t>(a_a)] >> static_cast<std::uint32_t>(a_b)) & 1) != 0;
+				};
+				for (const auto candidate : { RE::COL_LAYER::kDebrisLarge, RE::COL_LAYER::kDebrisSmall, RE::COL_LAYER::kTransparentSmall,
+						 RE::COL_LAYER::kClutter, RE::COL_LAYER::kProps, RE::COL_LAYER::kTrap }) {
+					if (!collides(candidate, RE::COL_LAYER::kCharController) && collides(candidate, RE::COL_LAYER::kItemPick)) {
+						logger::info("Fire in a large tent: collision layer {} (walked through, still activatable)", static_cast<std::uint32_t>(candidate));
+						return candidate;
+					}
+				}
+				logger::warn("Fire in a large tent: no collision layer that's walked through but still activatable; the fire keeps its collision");
+				return RE::COL_LAYER::kUnidentified;
+			}();
+			return layer;
+		}
+
+		// The fire is inside a large tent: a tent stands within this of it
+		// (a large tent's centre is about 107 from the fire, others 250 or more).
+		constexpr float kFireInTentReach = 160.0f;
+
+		bool FireInLargeTent(const RE::TESObjectREFR* a_fire, const std::vector<RE::TESObjectREFR*>& a_tents)
+		{
+			if (!a_fire) {
+				return false;
+			}
+			const auto fire = a_fire->GetPosition();
+			return std::ranges::any_of(a_tents, [&](const RE::TESObjectREFR* a_tent) {
+				if (!a_tent || a_tent->IsDisabled()) {
+					return false;
+				}
+				const auto tent = a_tent->GetPosition();
+				return std::hypot(tent.x - fire.x, tent.y - fire.y) < kFireInTentReach;
+			});
+		}
+
+		// The fire (lit or unlit) inside a large tent: walked through. It
+		// collides again whenever its 3D loads afresh, so this is redone then.
+		void LetWalkThroughFire(RE::TESObjectREFR* a_fire)
+		{
+			const auto layer = PassThroughLayer();
+			if (auto* root = a_fire ? a_fire->Get3D() : nullptr; root && layer != RE::COL_LAYER::kUnidentified) {
+				root->SetCollisionLayer(layer);
+			}
+		}
+
 		std::vector<RE::TESObjectREFR*> BuildCamp(RE::StaticFunctionTag*, RE::TESQuest* a_quest, std::int32_t a_partners, std::int32_t a_couples,
 			std::vector<RE::Actor*> a_followers)
 		{
@@ -1966,6 +2021,17 @@ namespace CampLayout
 					if (!props.Bool("TentCollision", true)) {
 						RemoveCollision(tent);
 					}
+				}
+			}
+			std::vector<RE::TESObjectREFR*> tents;
+			for (const auto& handle : newTents) {
+				if (auto tent = handle.get()) {
+					tents.push_back(tent.get());
+				}
+			}
+			for (const auto slot : { kCampfire, kFirepit }) {
+				if (slot < refs.size() && FireInLargeTent(refs[slot], tents)) {
+					LetWalkThroughFire(refs[slot]);
 				}
 			}
 			return refs;
@@ -2305,6 +2371,16 @@ namespace CampLayout
 				const auto  parts = FindLanternParts(a_ref, refs, fireLight, unlitKeyword, litKeyword);
 				if (parts.light) {
 					ShowLanternModel(parts, !parts.light->IsDisabled());
+				}
+				return;
+			}
+		}
+		// The fire (lit or unlit) loading inside a large tent.
+		if (camp) {
+			const auto refs = CampRefs(camp.get());
+			if (refs.size() > kFirepit && (a_ref == refs[kCampfire] || a_ref == refs[kFirepit])) {
+				if (FireInLargeTent(a_ref, CampTents(camp.get()))) {
+					LetWalkThroughFire(a_ref);
 				}
 				return;
 			}
