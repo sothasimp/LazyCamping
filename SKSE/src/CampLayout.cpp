@@ -64,7 +64,7 @@ namespace CampLayout
 		constexpr float kPairedBedrollSpacing = 60.0f;  // between the two of a pair in a tent
 		constexpr float kBedrollSpacing = 214.0f;       // from one pair to the next
 		constexpr float kLargeTentBedrollBack = 60.0f;
-		constexpr float kLargeTentPairsIn = 10.0f;  // a large tent's pairs this much nearer its middle
+		constexpr float kLargeTentPairsIn = 0.0f;   // a large tent's pairs this much nearer its middle
 		constexpr float kAshNomadLargeTentPairsIn = 20.0f;  // an Ash Nomad large tent's (narrower)
 		constexpr float kAshNomadRightPairLeft = 10.0f;     // and its right-hand pair (from the fire) this much further left
 		constexpr float kBedrollRingRadius = 190.0f;  // without tents
