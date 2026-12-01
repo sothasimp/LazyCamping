@@ -6,13 +6,6 @@ there, through an invisible stand-in (LZC_CampfireSkillsProxy).}
 Activator Property LZC_CampfireSkillsProxyActivator Auto
 {The addon's invisible activator carrying LZC_CampfireSkillsProxy.}
 
-MiscObject Property _Camp_DeadwoodLog Auto
-{Campfire's dead wood, which counts as firewood for lighting the camp fire
-(Auto-Fill).}
-
-MiscObject Property _Camp_DeadwoodBranch Auto
-{Campfire's dead wood branches, which count as firewood too (Auto-Fill).}
-
 Form[] Property OtherFirewood Auto
 {Optional: more items that count as firewood for the camp fire, one for one
 (other mods' wood).}
@@ -36,8 +29,8 @@ Function Register()
 	If camp
 		camp.FireSneakHandled = True
 		; Campfire's dead wood and branches (and any others listed) light the fire too.
-		camp.AddFirewood(_Camp_DeadwoodLog)
-		camp.AddFirewood(_Camp_DeadwoodBranch)
+		camp.AddFirewood(CampfireForm(0x02E68E, 0x00096F)) ; _Camp_DeadwoodLog
+		camp.AddFirewood(CampfireForm(0x02564C, 0x00083D)) ; _Camp_DeadwoodBranch
 		Int i = 0
 		While OtherFirewood && i < OtherFirewood.Length
 			camp.AddFirewood(OtherFirewood[i])
@@ -67,11 +60,7 @@ EndEvent
 ; campfires (_Camp_CampfireCampfires) is within 100 units: the stand-in's
 ; activator goes on that list.
 Function ListAsCampfire()
-	FormList campfires = Game.GetFormFromFile(0x06BBE8, "Campfire.esm") as FormList
-	If !campfires
-		; Campfire 2026's ESL build renumbers its records.
-		campfires = Game.GetFormFromFile(0x000DC5, "Campfire.esm") as FormList
-	EndIf
+	FormList campfires = CampfireForm(0x06BBE8, 0x000DC5) as FormList ; _Camp_CampfireCampfires
 	If campfires && LZC_CampfireSkillsProxyActivator && !campfires.HasForm(LZC_CampfireSkillsProxyActivator)
 		campfires.AddForm(LZC_CampfireSkillsProxyActivator)
 	EndIf
@@ -82,4 +71,17 @@ Function RemoveProxy()
 		proxy.TakeDown()
 		proxy = None
 	EndIf
+EndFunction
+
+; One of Campfire.esm's records, by its number in Campfire 2026's ESL build
+; (which renumbers them) or in the regular build. The addon's esp points at none
+; of Campfire's records, so one esp works with either build. The ESL number is
+; tried first: no regular record has one, whereas a regular number, cut down to
+; an ESL's range, can name some other record of the ESL build.
+Form Function CampfireForm(Int regularId, Int eslId)
+	Form found = Game.GetFormFromFile(eslId, "Campfire.esm")
+	If !found
+		found = Game.GetFormFromFile(regularId, "Campfire.esm")
+	EndIf
+	Return found
 EndFunction
