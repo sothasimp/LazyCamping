@@ -243,7 +243,7 @@ For each tent, the addon has:
 
    - optionally one or more **bedrolls** (Furniture) for the tents in the list, used in place of the style chosen in the SKSE menu. With several (Ash Nomad's blue, red and purple, say), they're taken in turn, the two of a touching pair matching.
    - (Addons don't bring fire clutter of their own: every camp uses Wayfarer's fire clutter sets. A nested form list here, as older addons have, is ignored.)
-   - or, to use another mod's bedrolls without making it a master, a **Global Variable** of the addon's own whose value is a bedroll style, as in the SKSE menu's *Bedroll style*: 1-4 Bedroll Alternative's green, blue, red or mixed; 5-8 Ash Nomad's blue, red, purple or mixed. Its bedrolls are looked up at run time; if that mod isn't installed, the tents follow the player's chosen style instead.
+   - or, to use another mod's bedrolls without making it a master, a **Global Variable** of the addon's own whose value is a bedroll style, as in the SKSE menu's *Bedroll style*: 1-4 Bedroll Alternative's green, blue, red or mixed; 5-8 Ash Nomad's blue, red, purple or mixed. Its bedrolls are looked up at run time; if that mod isn't installed, the tents follow the player's chosen style instead. Tents from a plugin with "Ash Nomad" in its name that give neither bedrolls nor a style get style 8, Ash Nomad's colors in turn.
 
    A list that repeats tents another list already added **updates** them rather than adding them twice: its bedroll, and its clutter if it has any, replace theirs. That's how an optional patch, with the addon and another mod as masters, can give the addon's tents that mod's bedrolls only when both are installed: a form list with the same keyword, the same kit/tent pairs, and the other mod's bedroll.
 

@@ -66,6 +66,7 @@ namespace CampLayout
 		constexpr float kLargeTentBedrollBack = 60.0f;
 		constexpr float kLargeTentPairsIn = 0.0f;   // a large tent's pairs this much nearer its middle
 		constexpr float kAshNomadLargeTentPairsIn = 20.0f;  // an Ash Nomad large tent's (narrower)
+		constexpr std::int32_t kAshNomadMixedStyle = 8;     // Ash Nomad's bedrolls, its colors in turn (as BedrollStyle)
 		constexpr float kAshNomadRightPairLeft = 10.0f;     // and its right-hand pair (from the fire) this much further left
 		constexpr float kBedrollRingRadius = 190.0f;  // without tents
 		constexpr float kBedrollRingYaw = 90.0f;
@@ -918,7 +919,13 @@ namespace CampLayout
 						}
 						kind.bedrolls = bedrolls;
 						kind.bedrollStyle = bedrollStyle;
-						if (size == kLarge && IsAshNomad(kind.tent)) {
+						// Ash Nomad tents get Ash Nomad's bedrolls, its colors in
+						// turn, unless their list gives bedrolls or a style.
+						const bool ashNomad = IsAshNomad(kind.tent);
+						if (ashNomad && kind.bedrolls.empty() && kind.bedrollStyle == 0) {
+							kind.bedrollStyle = kAshNomadMixedStyle;
+						}
+						if (size == kLarge && ashNomad) {
 							kind.rowIn = kAshNomadLargeTentPairsIn;
 							kind.rightPairLeft = kAshNomadRightPairLeft;
 						}
@@ -926,7 +933,7 @@ namespace CampLayout
 						kind.items = items;
 						kind.clutterSet = clutterSet;
 						logger::info("Tent addon {:08X}: {} tent {:08X}, kit {:08X}, {} clutter item(s), {} own bedroll(s), bedroll style {}, pairs {} in", list->GetFormID(),
-							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), bedrolls.size(), bedrollStyle, kind.rowIn ? *kind.rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
+							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), bedrolls.size(), kind.bedrollStyle, kind.rowIn ? *kind.rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
 						_tentTypes.push_back(std::move(kind));
 					}
 				}
