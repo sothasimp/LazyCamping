@@ -65,6 +65,7 @@ namespace CampLayout
 		constexpr float kBedrollSpacing = 214.0f;       // from one pair to the next
 		constexpr float kLargeTentBedrollBack = 60.0f;
 		constexpr float kLargeTentPairsIn = 10.0f;  // a large tent's pairs this much nearer its middle
+		constexpr float kAshNomadLargeTentPairsIn = 20.0f;  // an Ash Nomad large tent's (narrower)
 		constexpr float kBedrollRingRadius = 190.0f;  // without tents
 		constexpr float kBedrollRingYaw = 90.0f;
 		constexpr float kTubHalfWidth = 110.0f;
@@ -471,6 +472,26 @@ namespace CampLayout
 		{
 			return static_cast<float>(a_index / 2) * (kPairedBedrollSpacing + kBedrollSpacing - 2.0f * a_pullIn) +
 			       static_cast<float>(a_index % 2) * kPairedBedrollSpacing;
+		}
+
+		// A tent from an Ash Nomad plugin (by the name of a plugin that has it).
+		bool IsAshNomad(const RE::TESForm* a_form)
+		{
+			if (!a_form) {
+				return false;
+			}
+			for (std::uint32_t i = 0; i < a_form->GetFileCount(); ++i) {
+				const auto* file = a_form->GetFile(static_cast<std::int32_t>(i));
+				if (!file) {
+					continue;
+				}
+				std::string name(file->GetFilename());
+				std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				if (name.find("ash nomad") != std::string::npos || name.find("ashnomad") != std::string::npos) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		struct Tent
@@ -902,11 +923,14 @@ namespace CampLayout
 						kind.bedrolls = bedrolls;
 						kind.bedrollStyle = bedrollStyle;
 						kind.rowIn = rowIn;
+						if (!kind.rowIn && size == kLarge && IsAshNomad(kind.tent)) {
+							kind.rowIn = kAshNomadLargeTentPairsIn;
+						}
 						kind.anchor = anchor;
 						kind.items = items;
 						kind.clutterSet = clutterSet;
 						logger::info("Tent addon {:08X}: {} tent {:08X}, kit {:08X}, {} clutter item(s), pairs {} in", list->GetFormID(),
-							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), rowIn ? *rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
+							size == kLarge ? "large" : "small", kind.tent->GetFormID(), kind.kit->GetFormID(), kind.items.size(), kind.rowIn ? *kind.rowIn : (size == kLarge ? kLargeTentPairsIn : 0.0f));
 						_tentTypes.push_back(std::move(kind));
 					}
 				}
