@@ -66,6 +66,7 @@ namespace CampLayout
 		constexpr float kLargeTentBedrollBack = 60.0f;
 		constexpr float kLargeTentPairsIn = 10.0f;  // a large tent's pairs this much nearer its middle
 		constexpr float kAshNomadLargeTentPairsIn = 20.0f;  // an Ash Nomad large tent's (narrower)
+		constexpr float kAshNomadRightPairLeft = 10.0f;     // and its right-hand pair (from the fire) this much further left
 		constexpr float kBedrollRingRadius = 190.0f;  // without tents
 		constexpr float kBedrollRingYaw = 90.0f;
 		constexpr float kTubHalfWidth = 110.0f;
@@ -926,8 +927,11 @@ namespace CampLayout
 						kind.bedrolls = bedrolls;
 						kind.bedrollStyle = bedrollStyle;
 						kind.rowIn = rowIn;
-						if (!kind.rowIn && size == kLarge && IsAshNomad(kind.tent)) {
-							kind.rowIn = kAshNomadLargeTentPairsIn;
+						if (size == kLarge && IsAshNomad(kind.tent)) {
+							if (!kind.rowIn) {
+								kind.rowIn = kAshNomadLargeTentPairsIn;
+							}
+							kind.rightPairLeft = kAshNomadRightPairLeft;
 						}
 						kind.anchor = anchor;
 						kind.items = items;
@@ -1345,7 +1349,9 @@ namespace CampLayout
 				const auto*        kind = type < _tentTypes.size() ? &_tentTypes[type] : nullptr;
 				// An addon tent design can set how far its pairs come in (the row stays centred).
 				const float pullIn = kind && kind->rowIn ? *kind->rowIn : (a_tent.size == kLarge ? kLargeTentPairsIn : 0.0f);
-				const float offset = RowPosition(rowLength - 1, pullIn) / 2.0f - RowPosition(a_index, pullIn);
+				const float baseOffset = RowPosition(rowLength - 1, pullIn) / 2.0f - RowPosition(a_index, pullIn);
+				const bool  rightPair = rowLength > 2 && a_index / 2 == (rowLength - 1) / 2;
+				const float offset = baseOffset + (kind && rightPair ? kind->rightPairLeft : 0.0f);
 				// An addon tent can bring its own bedrolls, taken in turn by color
 				// step (the two of a touching pair matching).
 				const auto*  own = kind && !kind->bedrolls.empty() ? &kind->bedrolls : nullptr;
@@ -1863,6 +1869,7 @@ namespace CampLayout
 				std::vector<RE::TESForm*>       bedrolls;  // an addon tent's own bedrolls, taken in turn, if any
 				std::int32_t                    bedrollStyle{ 0 };  // or its own bedroll style (as BedrollStyle), if not 0
 				std::optional<float>            rowIn;  // how far its bedroll pairs come towards the middle, in place of the default
+				float                           rightPairLeft{ 0.0f };  // its right-hand pair (from the fire) moved this far left
 			};
 			std::vector<TentType>                             _tentTypes;
 			RE::TESObjectREFR::InventoryCountMap              _counts;  // the player's and the followers' together
